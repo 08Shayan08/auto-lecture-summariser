@@ -1,0 +1,503 @@
+document.addEventListener('DOMContentLoaded', () => {
+    // DOM Elements
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const browseBtn = document.getElementById('browseBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const removeFileBtn = document.getElementById('removeFile');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const uploadSection = document.getElementById('uploadSection');
+    const progressSection = document.getElementById('progressSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const timeRemaining = document.getElementById('timeRemaining');
+    const copyTextBtn = document.getElementById('copyText');
+    const downloadTextBtn = document.getElementById('downloadText');
+    const transcriptionText = document.getElementById('transcriptionText');
+    const summaryText = document.getElementById('summaryText');
+    const statusMessage = document.getElementById('statusMessage');
+
+    let selectedFile = null;
+    const supportedFormats = ['audio/mp3', 'audio/m4a', 'audio/wav', 'audio/mpeg', 'video/mp4'];
+
+    // Event Listeners
+    browseBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', handleFileSelect);
+    
+    // Add event listener for Save to Notion button
+    const saveToNotionBtn = document.getElementById('saveToNotion');
+    if (saveToNotionBtn) {
+        saveToNotionBtn.addEventListener('click', saveToNotion);
+    }
+    
+    // Drag and drop handlers
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        if (e.dataTransfer.files.length) {
+            handleFileSelect({ target: { files: e.dataTransfer.files } });
+        }
+    });
+    
+    removeFileBtn.addEventListener('click', resetFileSelection);
+    uploadBtn.addEventListener('click', startUpload);
+    copyTextBtn.addEventListener('click', copyToClipboard);
+    downloadTextBtn.addEventListener('click', downloadText);
+
+    // File handling functions
+    function handleFileSelect(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        // Validate file type
+        if (!supportedFormats.includes(file.type) && !file.name.match(/\.(mp3|m4a|wav|mp4)$/i)) {
+            showStatus('Invalid file format. Please upload an audio file (MP3, M4A, WAV) or video (MP4).', 'error');
+            return;
+        }
+        
+        // Validate file size (50MB max)
+        const maxSize = 50 * 1024 * 1024;
+        if (file.size > maxSize) {
+            showStatus('File is too large. Maximum size is 50MB.', 'error');
+            return;
+        }
+        
+        selectedFile = file;
+        updateFileInfo(file);
+        uploadBtn.disabled = false;
+    }
+    
+    function updateFileInfo(file) {
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+        fileInfo.style.display = 'flex';
+        dropZone.classList.add('file-selected');
+    }
+    
+    function resetFileSelection() {
+        selectedFile = null;
+        fileInput.value = '';
+        fileInfo.style.display = 'none';
+        uploadBtn.disabled = true;
+        dropZone.classList.remove('file-selected');
+    }
+    
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Upload and processing functions
+    async function startUpload() {
+        if (!selectedFile) return;
+        
+        // Show loading state
+        uploadBtn.classList.add('loading');
+        uploadBtn.disabled = true;
+        
+        try {
+            // Skip progress section and show results immediately
+            uploadSection.classList.add('hidden');
+            progressSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            
+            showStatus('Transcription completed successfully!', 'success');
+            
+            // Show sample results (replace with actual API response)
+            displayResults(
+                "This is a sample transcription. Your audio file's transcription will appear here.\n\nFor example:\n\n" +
+                "Hello! My name is John and today I'll be talking about the importance of language learning.",
+                "This is a summary of what was said in the audio. It's automatically generated and contains key points."
+            );
+        } catch (error) {
+            console.error('Error:', error);
+            showStatus('An error occurred. Please try again.', 'error');
+            resetUI();
+        } finally {
+            uploadBtn.classList.remove('loading');
+        }
+    }
+    
+    function simulateUploadProcess() {
+        return new Promise((resolve) => {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress > 100) progress = 100;
+                
+                updateProgress(progress);
+                
+                if (progress === 100) {
+                    clearInterval(interval);
+                    setTimeout(resolve, 1000);
+                }
+            }, 500);
+        });
+    }
+    
+    function updateProgress(percent) {
+        progressBar.style.width = `${percent}%`;
+        progressText.textContent = `${Math.round(percent)}% complete`;
+        
+        // Update step indicators
+        const steps = document.querySelectorAll('.step');
+        if (percent < 33) {
+            setActiveStep(1);
+        } else if (percent < 66) {
+            setActiveStep(2);
+        } else {
+            setActiveStep(3);
+        }
+        
+        // Update time remaining (simulated)
+        if (percent < 100) {
+            const remaining = Math.round((100 - percent) / 5);
+            timeRemaining.textContent = `About ${remaining} seconds remaining...`;
+        } else {
+            timeRemaining.textContent = 'Completed!';
+        }
+    }
+    
+    function setActiveStep(stepNumber) {
+        document.querySelectorAll('.step').forEach((step, index) => {
+            if (index + 1 <= stepNumber) {
+                step.classList.add('active');
+            } else {
+                step.classList.remove('active');
+            }
+        });
+    }
+    
+    // Toggle functionality
+    function setupToggle(toggleBtn, content) {
+        if (!toggleBtn || !content) return;
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+            const newState = !isExpanded;
+            
+            // Update ARIA attribute
+            toggleBtn.setAttribute('aria-expanded', newState);
+            
+            // Toggle the expanded class
+            content.classList.toggle('expanded', newState);
+        });
+    }
+
+    // Initialize toggles
+    const toggleTranscription = document.getElementById('toggleTranscription');
+    const transcriptionContent = document.querySelector('.collapsible-content');
+    const toggleNotes = document.getElementById('toggleNotes');
+    const notesContent = document.querySelector('.notes-content');
+    
+    setupToggle(toggleTranscription, transcriptionContent);
+    setupToggle(toggleNotes, notesContent);
+
+    // Results handling
+    function displayResults(transcription, summary) {
+        // Update the content
+        transcriptionText.textContent = transcription;
+        summaryText.textContent = summary;
+        
+        // Show the results section with a smooth scroll
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        // Expand both sections by default when results are loaded
+        const toggleTranscription = document.getElementById('toggleTranscription');
+        const transcriptionContent = document.querySelector('.collapsible-content');
+        const toggleNotes = document.getElementById('toggleNotes');
+        const notesContent = document.querySelector('.notes-content');
+        
+        if (toggleTranscription && transcriptionContent) {
+            toggleTranscription.setAttribute('aria-expanded', 'true');
+            transcriptionContent.classList.add('expanded');
+        }
+        
+        if (toggleNotes && notesContent) {
+            toggleNotes.setAttribute('aria-expanded', 'true');
+            notesContent.classList.add('expanded');
+        }
+    }
+    async function copyToClipboard() {
+        try {
+            await navigator.clipboard.writeText(transcriptionText.textContent);
+            showStatus('Transcription copied to clipboard!', 'success');
+        } catch (err) {
+            console.error('Failed to copy:', err);
+            showStatus('Failed to copy to clipboard', 'error');
+        }
+    }
+    
+    function downloadText() {
+        const element = document.createElement('a');
+        const file = new Blob([transcriptionText.textContent], { type: 'text/plain' });
+        element.href = URL.createObjectURL(file);
+        element.download = 'transcription.txt';
+        document.body.appendChild(element);
+        element.click();
+        document.body.removeChild(element);
+        showStatus('Download started!', 'success');
+    }
+    
+    // UI Helpers
+    function showStatus(message, type = 'info') {
+        statusMessage.textContent = message;
+        statusMessage.className = `status ${type}`;
+        
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            if (statusMessage.textContent === message) {
+                statusMessage.textContent = '';
+                statusMessage.className = 'status';
+            }
+        }, 5000);
+    }
+    
+    function resetUI() {
+        uploadSection.classList.remove('hidden');
+        progressSection.classList.add('hidden');
+        resultsSection.classList.add('hidden');
+        progressBar.style.width = '0%';
+        progressText.textContent = '0% complete';
+        timeRemaining.textContent = 'Just a moment...';
+        resetFileSelection();
+    }
+    
+    async function saveToNotion() {
+        const saveBtn = document.getElementById('saveToNotion');
+        if (!saveBtn) return;
+        
+        // Get the transcription and notes content
+        const transcription = transcriptionText.textContent;
+        const notes = summaryText.textContent;
+        
+        try {
+            // Show loading state
+            const originalText = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Saving...
+            `;
+            
+            // Here you would typically make an API call to your backend
+            // For now, we'll simulate a successful save
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Show success state
+            saveBtn.innerHTML = '✓ Saved to Notion!';
+            saveBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            saveBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            
+            // Reset button after 3 seconds
+            setTimeout(() => {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+                saveBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                saveBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            }, 3000);
+            
+            showStatus('Successfully saved to Notion!', 'success');
+        } catch (error) {
+            console.error('Error saving to Notion:', error);
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = 'Try Again';
+            showStatus('Failed to save to Notion. Please try again.', 'error');
+        }
+    }
+});
+}
+
+function updateProgress(percent) {
+progressBar.style.width = `${percent}%`;
+progressText.textContent = `${Math.round(percent)}% complete`;
+
+// Update step indicators
+const steps = document.querySelectorAll('.step');
+if (percent < 33) {
+setActiveStep(1);
+} else if (percent < 66) {
+setActiveStep(2);
+} else {
+setActiveStep(3);
+}
+
+// Update time remaining (simulated)
+if (percent < 100) {
+const remaining = Math.round((100 - percent) / 5);
+timeRemaining.textContent = `About ${remaining} seconds remaining...`;
+} else {
+timeRemaining.textContent = 'Completed!';
+}
+}
+
+function setActiveStep(stepNumber) {
+document.querySelectorAll('.step').forEach((step, index) => {
+if (index + 1 <= stepNumber) {
+step.classList.add('active');
+} else {
+step.classList.remove('active');
+}
+});
+}
+
+// Toggle functionality
+function setupToggle(toggleBtn, content) {
+if (!toggleBtn || !content) return;
+
+toggleBtn.addEventListener('click', (e) => {
+e.stopPropagation();
+const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+const newState = !isExpanded;
+
+// Update ARIA attribute
+toggleBtn.setAttribute('aria-expanded', newState);
+
+// Toggle the expanded class
+content.classList.toggle('expanded', newState);
+});
+}
+
+// Initialize toggles
+const toggleTranscription = document.getElementById('toggleTranscription');
+const transcriptionContent = document.querySelector('.collapsible-content');
+const toggleNotes = document.getElementById('toggleNotes');
+const notesContent = document.querySelector('.notes-content');
+
+setupToggle(toggleTranscription, transcriptionContent);
+setupToggle(toggleNotes, notesContent);
+
+// Results handling
+function displayResults(transcription, summary) {
+// Update the content
+transcriptionText.textContent = transcription;
+summaryText.textContent = summary;
+
+// Show the results section with a smooth scroll
+resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+// Expand both sections by default when results are loaded
+const toggleTranscription = document.getElementById('toggleTranscription');
+const transcriptionContent = document.querySelector('.collapsible-content');
+const toggleNotes = document.getElementById('toggleNotes');
+const notesContent = document.querySelector('.notes-content');
+
+if (toggleTranscription && transcriptionContent) {
+toggleTranscription.setAttribute('aria-expanded', 'true');
+transcriptionContent.classList.add('expanded');
+}
+
+if (toggleNotes && notesContent) {
+toggleNotes.setAttribute('aria-expanded', 'true');
+notesContent.classList.add('expanded');
+}
+}
+
+async function copyToClipboard() {
+try {
+await navigator.clipboard.writeText(transcriptionText.textContent);
+showStatus('Transcription copied to clipboard!', 'success');
+} catch (err) {
+console.error('Failed to copy:', err);
+showStatus('Failed to copy to clipboard', 'error');
+}
+}
+
+function downloadText() {
+const element = document.createElement('a');
+const file = new Blob([transcriptionText.textContent], { type: 'text/plain' });
+element.href = URL.createObjectURL(file);
+element.download = 'transcription.txt';
+document.body.appendChild(element);
+element.click();
+document.body.removeChild(element);
+showStatus('Download started!', 'success');
+}
+
+// UI Helpers
+function showStatus(message, type = 'info') {
+statusMessage.textContent = message;
+statusMessage.className = `status ${type}`;
+
+// Auto-hide after 5 seconds
+setTimeout(() => {
+if (statusMessage.textContent === message) {
+statusMessage.textContent = '';
+}
+
+function resetUI() {
+    uploadSection.classList.remove('hidden');
+    progressSection.classList.add('hidden');
+    resultsSection.classList.add('hidden');
+    progressBar.style.width = '0%';
+    progressText.textContent = '0% complete';
+    timeRemaining.textContent = 'Just a moment...';
+    resetFileSelection();
+}
+
+async function saveToNotion() {
+    const saveBtn = document.getElementById('saveToNotion');
+    if (!saveBtn) return;
+
+    // Get the transcription and notes content
+    const transcription = transcriptionText.textContent;
+    const notes = summaryText.textContent;
+const transcription = transcriptionText.textContent;
+const notes = summaryText.textContent;
+
+try {
+// Show loading state
+const originalText = saveBtn.innerHTML;
+saveBtn.disabled = true;
+saveBtn.innerHTML = `
+<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+</svg>
+Saving...
+`;
+
+// Here you would typically make an API call to your backend
+// For now, we'll simulate a successful save
+await new Promise(resolve => setTimeout(resolve, 1500));
+
+// Show success state
+saveBtn.innerHTML = '✓ Saved to Notion!';
+saveBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+saveBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+
+// Reset button after 3 seconds
+setTimeout(() => {
+saveBtn.innerHTML = originalText;
+saveBtn.disabled = false;
+saveBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+saveBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+}, 3000);
+
+showStatus('Successfully saved to Notion!', 'success');
+} catch (error) {
+console.error('Error saving to Notion:', error);
+saveBtn.disabled = false;
+saveBtn.innerHTML = 'Try Again';
+showStatus('Failed to save to Notion. Please try again.', 'error');
+}
+}

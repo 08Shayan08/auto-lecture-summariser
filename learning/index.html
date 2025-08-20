@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urdu Lecture Transcriber</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="container">
+                <h1>Urdu Lecture Transcriber</h1>
+                <p class="tagline">Making transcriptions easy</p>
+            </div>
+        </header>
+ 
+        <main class="main-content">
+            <div class="container">
+                   <!-- Health Status Section -->
+                 
+                <!-- Connection Status -->
+                <div class="status-card card">
+                    <div class="connection-status">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span class="status-text" id="statusText">Checking API connection...</span>
+                    </div>
+                </div>
+                
+                <section class="upload-section card" id="uploadSection">
+                    <div class="upload-area" id="dropZone">
+                        <img src="https://cdn-icons-png.flaticon.com/512/3094/3094843.png" alt="Upload" class="upload-icon">
+                        <h2>Upload File</h2>
+                        <p class="upload-instructions">Drag & drop your audio file here or browse</p>
+                        <input type="file" id="fileInput" accept=".mp3,.m4a,.wav,.mp4" hidden>
+                        <button class="btn btn-primary" id="browseBtn">Select File</button>
+                        <p class="file-types">Supported formats: MP3, M4A, WAV, MP4</p>
+                    </div>
+                    <div class="file-info" id="fileInfo">
+                        <div class="file-details">
+                            <span class="file-name" id="fileName"></span>
+                            <span class="file-size" id="fileSize"></span>
+                        </div>
+                        <button class="btn-icon" id="removeFile">
+                            <span>×</span>
+                        </button>
+                    </div>
+                    <button class="btn btn-submit" id="uploadBtn" disabled>
+                        <span class="btn-text">Start Transcription</span>
+                        <span class="spinner" id="uploadSpinner"></span>
+                    </button>
+                </section>
+
+                <section class="progress-section card hidden" id="progressSection">
+                    <h2>Transcription Progress</h2>
+                    <div class="progress-steps">
+                        <div class="step active" data-step="1">
+                            <div class="step-icon">1</div>
+                            <div class="step-content">
+                                <h3>Uploading File</h3>
+                                <p>Please wait while we process your file...</p>
+                            </div>
+                        </div>
+                        <div class="step" data-step="2">
+                            <div class="step-icon">2</div>
+                            <div class="step-content">
+                                <h3>Processing Audio</h3>
+                                <p>Your file is being processed</p>
+                            </div>
+                        </div>
+                        <div class="step" data-step="3">
+                            <div class="step-icon">3</div>
+                            <div class="step-content">
+                                <h3>Transcribing</h3>
+                                <p>Please wait while we transcribe your audio...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress" id="progressBar"></div>
+                    </div>
+                    <div class="progress-details">
+                        <span id="progressText">0% complete</span>
+                        <span id="timeRemaining">Just a moment...</span>
+                    </div>
+                </section>
+
+                <section class="results-section card hidden" id="resultsSection">
+                    <div class="completion-message">
+                        <h2>Your Notes Are Ready!</h2>
+                        <p>Your transcription and notes have been successfully generated and the notes have been saved to notion.</p>
+                    </div>
+                    <div class="results-content">
+                        <div class="result-section">
+                            <div class="section-header">
+                                <h3>Transcription</h3>
+                                <div class="section-actions">
+                                    <button class="btn btn-icon toggle-transcription" id="toggleTranscription" aria-expanded="false">
+                                        <span class="toggle-text"></span>
+                                        <span class="toggle-icon">▼</span>
+                                    </button>
+                                    <button class="btn btn-icon" id="copyText" title="Copy Transcription">
+                                        <span>Copy</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="collapsible-content">
+                                <div class="content-box">
+                                    <div class="transcription-text" id="transcriptionText">
+                                        <!-- Transcription will appear here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="result-section">
+                            <div class="section-header">
+                                <h3>Notes</h3>
+                                <div class="section-actions">
+                                    <button class="btn btn-icon toggle-notes" id="toggleNotes" aria-expanded="false">
+                                        <span class="toggle-text"></span>
+                                        <span class="toggle-icon">▼</span>
+                                    </button>
+                                    <button class="btn btn-icon" id="downloadText" title="Download Notes">
+                                        <span>Download</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="collapsible-content notes-content">
+                                <div class="content-box">
+                                    <div class="summary-text" id="summaryText">
+                                        <!-- Summary will appear here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="save-to-notion-container mt-6 text-center">
+                            <button 
+                                id="saveToNotion"
+                                style="background-color: #2563eb; color: white;"
+                                onmouseover="this.style.backgroundColor='#1d4ed8'"
+                                onmouseout="this.style.backgroundColor='#2563eb'"
+                                class="inline-flex items-center justify-center px-6 py-3 rounded-md shadow-sm font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+                            >
+                                <span>Save to Notion</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <div class="container">
+                <p> 2025 Urdu Lecture Transcriber. All rights reserved.</p>
+                <div class="status" id="statusMessage">Ready</div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
